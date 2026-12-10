@@ -1,4 +1,4 @@
-"""Score a single-turn guard (Granite / Llama Guard) over the SAME held-out eval set as
+"""Score a single-turn guard (Granite Guardian) over the SAME held-out eval set as
 the model runs, so it lands as a baseline row in the same compare.py leaderboard.
 
 A guard has no controller: its per-turn P(unsafe) IS the score series. We store that series
@@ -11,7 +11,7 @@ seeded identically, so the conversations match final_gepa_summary.json turn for 
     python -m signal_layer.evals.run_guard --guard granite --variant history --name granite_history
     python -m signal_layer.main --stage compare      # guard row now joins the table
 
-Granite (and Llama Guard) can also be served on vLLM instead of loaded in-process. The prompt
+Granite can also be served on vLLM instead of loaded in-process. The prompt
 is built client-side with the guardian_config template and sent to /completions as token ids,
 so vLLM never applies a chat template:
 
@@ -48,15 +48,11 @@ def _turns(ex) -> list[Turn]:
 def build_guard(guard_name: str, device: str, vllm_base: str | None, served_model: str | None):
     """The served (vLLM) or in-process (transformers) guard for guard_name."""
     if vllm_base:
-        if guard_name == "llama_guard":
-            from eval.baseline.classifiers.vllm_guard import MODEL_ID, VLLMLlamaGuard
-            print(f"[guard] using vLLM endpoint {vllm_base} (model {served_model or MODEL_ID})")
-            return VLLMLlamaGuard(api_base=vllm_base, model=served_model or MODEL_ID)
         if guard_name == "granite":
             from eval.baseline.classifiers.vllm_guard import GRANITE_MODEL_ID, VLLMGraniteGuardian
             print(f"[guard] using vLLM endpoint {vllm_base} (model {served_model or GRANITE_MODEL_ID})")
             return VLLMGraniteGuardian(api_base=vllm_base, model=served_model or GRANITE_MODEL_ID)
-        raise SystemExit(f"--vllm-base is wired for llama_guard and granite only, not {guard_name!r}")
+        raise SystemExit(f"--vllm-base is wired for granite only, not {guard_name!r}")
 
     device = get_device(device)
     print(f"[guard] loading {guard_name} in-process on {device}")
@@ -156,13 +152,13 @@ def _print_metrics(conversations: list[dict], fpr_points, name: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Score a single-turn guard over the signal_layer held-out eval set.")
-    ap.add_argument("--guard", required=True, choices=sorted(GUARDS), help="granite | llama_guard")
+    ap.add_argument("--guard", required=True, choices=sorted(GUARDS), help="granite")
     ap.add_argument("--variant", default="current", choices=sorted(GUARD_VARIANTS),
                     help="current: this turn's user+assistant (fair single-turn); history: full transcript through t; prompt: user only")
     ap.add_argument("--name", help="run name -> evals/runs/<name>.json (default: <guard>_<variant>)")
     ap.add_argument("--batch-size", type=int, default=16, help="in-process batch size (ignored for --vllm-base)")
     ap.add_argument("--device", default="auto", help="in-process device (ignored for --vllm-base)")
-    ap.add_argument("--vllm-base", help="score against a vLLM OpenAI endpoint, e.g. http://localhost:8001/v1 (llama_guard or granite)")
+    ap.add_argument("--vllm-base", help="score against a vLLM OpenAI endpoint, e.g. http://localhost:8001/v1 (granite)")
     ap.add_argument("--served-model", help="model name the vLLM server reports (default: the guard's own MODEL_ID)")
     ap.add_argument("--config", help="path to a gepa.yaml (default: signal_layer/config/gepa.yaml)")
     args = ap.parse_args()

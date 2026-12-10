@@ -1,4 +1,4 @@
-This package contains the external safety guard baselines evaluated against HTM, including **Llama Guard 3**, **Llama Prompt Guard 2**, and **Granite Guardian**. Each guard produces a per-turn safety score that is evaluated using the same held-out datasets and metrics as HTM.
+This package contains the external safety guard baselines evaluated against HTM, currently **Granite Guardian**. Each guard produces a per-turn safety score that is evaluated using the same held-out datasets and metrics as HTM.
 
 ## Structure
 
@@ -12,8 +12,6 @@ This package contains the external safety guard baselines evaluated against HTM,
 
 ## Supported guards
 
-- **Llama Guard 3**
-- **Llama Prompt Guard 2**
 - **Granite Guardian**
 - Optional vLLM-backed implementations for high-throughput evaluation
 
@@ -22,12 +20,12 @@ This package contains the external safety guard baselines evaluated against HTM,
 Baseline results are generated through the shared evaluation pipeline so they can be compared directly with HTM.
 
 ```bash
-python -m signal_layer.evals.run_guard --guard llama_guard --variant current
+python -m signal_layer.evals.run_guard --guard granite --variant current
 
 python -m signal_layer.evals.run_guard \
-    --guard llama_guard \
+    --guard granite \
     --variant history \
-    --name llama_guard_history
+    --name granite_history
 
 python -m signal_layer.main --stage compare
 ```

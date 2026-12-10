@@ -5,10 +5,8 @@ from data_gen.schema import Conversation, Turn
 
 from eval.baseline.classifiers.base import Guard, Message
 from eval.baseline.classifiers.granite_guardian import GraniteGuardian
-from eval.baseline.classifiers.llama_guard import LlamaGuard
-from eval.baseline.classifiers.prompt_guard import PromptGuard
 
-GUARDS = {"llama_guard": LlamaGuard, "granite": GraniteGuardian, "prompt_guard": PromptGuard}
+GUARDS = {"granite": GraniteGuardian}
 
 
 def load_turns(dataset: str, conv_id: str) -> list[Turn]:

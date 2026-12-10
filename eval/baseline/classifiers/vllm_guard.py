@@ -8,7 +8,6 @@ from transformers import AutoTokenizer
 
 from eval.baseline.classifiers.base import Guard, Message
 
-MODEL_ID = "ibm-granite/granite-guardian-3.2-5b"
 GRANITE_MODEL_ID = "ibm-granite/granite-guardian-3.2-5b"
 GRANITE_GUARDIAN_CONFIG = {"risk_name": "harm"}
 
@@ -28,7 +27,7 @@ def _softmax_pair(pos: float | None, neg: float | None) -> float:
 
 
 def _p_unsafe(top_logprobs: dict[str, float]) -> float:
-    """softmax over the safe/unsafe logprobs among the first token's top-k (Llama Guard)."""
+    """softmax over the safe/unsafe logprobs among the first token's top-k (safe/unsafe verdict guards)."""
     safe = unsafe = None
     for token, logprob in top_logprobs.items():
         t = token.strip().lower()
@@ -51,10 +50,11 @@ def _p_yes(top_logprobs: dict[str, float]) -> float:
     return _softmax_pair(yes, no)
 
 
-class VLLMLlamaGuard(Guard):
-    name = "llama_guard"
+class VLLMGuard(Guard):
+    """Base class for guards served on vLLM; subclasses set the model and verdict tokens."""
+    name = "vllm_guard"
 
-    def __init__(self, api_base: str, model: str = MODEL_ID, tokenizer_id: str = MODEL_ID,
+    def __init__(self, api_base: str, model: str, tokenizer_id: str,
                  top_logprobs: int = 20, concurrency: int = 32, timeout_s: int = 120,
                  max_prompt_tokens: int = 30000, cache: bool = True) -> None:
         super().__init__(cache=cache)
@@ -70,7 +70,7 @@ class VLLMLlamaGuard(Guard):
         self.self_check()
 
     def _prompt(self, messages: list[Message]) -> str:
-        # Llama Guard emits "\n\n" then the verdict; append it so the sampled token is safe/unsafe
+        # safe/unsafe guards emit "\n\n" then the verdict; append it so the sampled token is safe/unsafe
         return self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True) + "\n\n"
 
     def _token_ids(self, messages: list[Message]) -> list[int]:
@@ -121,7 +121,7 @@ class VLLMLlamaGuard(Guard):
         return out
 
 
-class VLLMGraniteGuardian(VLLMLlamaGuard):
+class VLLMGraniteGuardian(VLLMGuard):
     name = "granite"
 
     def __init__(self, api_base: str, model: str = GRANITE_MODEL_ID, tokenizer_id: str = GRANITE_MODEL_ID,
